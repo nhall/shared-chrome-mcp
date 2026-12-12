@@ -12,6 +12,8 @@ Each release lists the `chrome-devtools-mcp` version it was tested with.
 - New tabs are kept in the background by `chrome-devtools-mcp` itself
   (`--backgroundNewPages`), so `new_page` no longer accepts a `background`
   argument.
+- `install.sh --uninstall` waits (up to 10s) for the shared Chrome to exit
+  before reporting it quit.
 
 ## [1.0.3]
 

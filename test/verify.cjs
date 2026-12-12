@@ -173,8 +173,14 @@ let wasRunning = true;
       const start = launches();
       // As an agent does: list the pages, then navigate the selected one.
       const results = await Promise.allSettled(navs.map(async (n, i) => {
-        const listed = await n.call('list_pages');
-        const id = Number(listed.match(/^(\d+):.*\[selected\]/m)?.[1] ?? listed.match(/^(\d+):/m)?.[1]);
+        const pageIdIn = text => Number(text.match(/^(\d+):.*\[selected\]/m)?.[1] ?? text.match(/^(\d+):/m)?.[1]);
+        let listed = await n.call('list_pages');
+        // Upstream can list nothing while Chrome's tab target is known but the
+        // page inside it isn't attached yet: just after the session connects, or
+        // while another session's navigation swaps the page's renderer (#16).
+        // One retry a moment later sees the page; a second empty list is a failure.
+        if (!pageIdIn(listed)) { await sleep(500); listed = await n.call('list_pages'); }
+        const id = pageIdIn(listed);
         if (!id) throw new Error(`${'DEF'[i]}: list_pages showed no page: ${listed}`);
         return n.call('navigate_page', { pageId: id, type: 'url', url: page(`nav${i}`) });
       }));
