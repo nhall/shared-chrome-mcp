@@ -32,6 +32,9 @@ run "$F" "$NO_CLAUDE" CHROME_MCP_PORT=9466 CHROME_MCP_PROFILE="$F/profile" "$INS
 check "install succeeds and prints the wrapper command for other clients" \
   '[ $RC -eq 0 ] && grep -q "$F/.local/share/shared-chrome-mcp/chrome-mcp-shared.sh" "$WORK/last.log" || ! cat "$WORK/last.log"'
 check "...without touching Claude Code's config" '[ ! -e "$F/.claude" ] && [ ! -e "$F/.claude.json" ]'
+run "$F" "$NO_CLAUDE" MCP_VERSION='~1.14.0' CHROME_MCP_PORT=9466 CHROME_MCP_PROFILE="$F/profile" "$INSTALL"
+check "an MCP_VERSION range that resolves to 1.14.0 or newer is accepted" \
+  '[ $RC -eq 0 ] && jq -e ".version | startswith(\"1.14.\")" "$F/.local/share/shared-chrome-mcp/node_modules/chrome-devtools-mcp/package.json" >/dev/null || ! cat "$WORK/last.log"'
 run "$F" "$NO_CLAUDE" "$INSTALL" --uninstall
 check "uninstall succeeds" '[ $RC -eq 0 ] && [ ! -e "$F/.local/share/shared-chrome-mcp" ] || ! cat "$WORK/last.log"'
 
@@ -69,6 +72,20 @@ check "re-running without the overrides keeps them, and makes no backups" \
 port_in() { HOME="$A" "$@" bash -c '. "$1" && echo "$PORT"' _ "$REPO_DIR/bin/common.sh"; }
 check "the saved port applies, and one set in the environment wins" \
   '[ "$(port_in env)" = 9461 ] && [ "$(port_in env CHROME_MCP_PORT=1)" = 1 ]'
+
+# Everything an install leaves behind: its files (and the upstream version it
+# installed), the MCP registration and the settings.
+snapshot() {
+  ( cd "$A/.local/share/shared-chrome-mcp" && find . -type f -not -path './node_modules/*' -exec shasum {} + | sort
+    jq -r .version node_modules/chrome-devtools-mcp/package.json
+    shasum "$A/.claude.json" "$A/real/settings.json" )
+}
+snapshot > "$WORK/a-before"
+run "$A" MCP_VERSION=1.13.0 "$INSTALL"
+check "MCP_VERSION=1.13.0 is refused, naming the minimum and the version found" \
+  '[ $RC -ne 0 ] && grep -q "1\.14\.0" "$WORK/last.log" && grep -q "1\.13\.0" "$WORK/last.log" || ! cat "$WORK/last.log"'
+check "...and the previous install, its registration and settings are unchanged" \
+  'diff "$WORK/a-before" <(snapshot) >/dev/null'
 
 run "$A" "$A/.local/share/shared-chrome-mcp/ensure-chrome.sh"
 check "the installed launcher starts Chrome with the saved overrides" 'pgrep -f -- "--user-data-dir=$A/profile" >/dev/null'
