@@ -63,3 +63,17 @@ port_is_ours() {
   done
   return 1
 }
+
+# True if version $1 is $2 or newer, by semver: a pre-release comes before its
+# release (1.14.0-rc.1 < 1.14.0 < 1.14.1-beta.1). Two pre-releases of the same
+# release count as equal.
+version_at_least() {
+  local a b i
+  IFS=. read -r -a a <<<"${1%%[-+]*}"
+  IFS=. read -r -a b <<<"${2%%[-+]*}"
+  for i in 0 1 2; do
+    if [ "${a[i]:-0}" -gt "${b[i]:-0}" ]; then return 0; fi
+    if [ "${a[i]:-0}" -lt "${b[i]:-0}" ]; then return 1; fi
+  done
+  [[ "${1%%+*}" != *-* || "${2%%+*}" == *-* ]]
+}
