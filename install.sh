@@ -86,6 +86,22 @@ write_config() {
   mv "$tmp" "$CONFIG"
 }
 
+# Stop unless MCP_VERSION means MIN_MCP_VERSION or newer. It may be any npm spec
+# (latest, a range), so ask the registry which versions match and take the
+# newest, as npm install does. Run before anything is touched, so a refused
+# install leaves the existing one as it was.
+check_mcp_version() {
+  local matching_versions v resolved=""
+  matching_versions="$(npm view "chrome-devtools-mcp@$MCP_VERSION" version --json 2>/dev/null)" \
+    || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION (or the npm registry is unreachable)"
+  for v in $(jq -r 'if type == "array" then .[] else . end' <<<"$matching_versions"); do
+    if [ -z "$resolved" ] || version_at_least "$v" "$resolved"; then resolved="$v"; fi
+  done
+  [ -n "$resolved" ] || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION"
+  version_at_least "$resolved" "$MIN_MCP_VERSION" \
+    || die "chrome-devtools-mcp $MIN_MCP_VERSION or newer is required (it keeps new tabs in the background); MCP_VERSION=$MCP_VERSION resolves to $resolved"
+}
+
 # Bring an install from before 1.0.0 (in ~/.claude/chrome-mcp) to INSTALL_DIR:
 # its record of what install changed, its log, and the overrides it registered
 # in Claude Code. The old folder goes once nothing runs from it
@@ -182,16 +198,7 @@ for cmd in node npm jq curl lsof; do
   command -v "$cmd" >/dev/null || die "'$cmd' is required but not on PATH"
 done
 [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || die "Node 22 or newer is required (found $(node --version))"
-# MCP_VERSION may be any npm spec (latest, a range), so ask the registry which
-# version it means: the newest match, as npm install picks. Checked before
-# anything is touched, so a refused install leaves the existing one as it was.
-views="$(npm view "chrome-devtools-mcp@$MCP_VERSION" version --json 2>/dev/null)" \
-  || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION (or the npm registry is unreachable)"
-resolved="$(jq -r 'if type == "array" then .[] else . end' <<<"$views" | sort -V | tail -n 1)"
-[ -n "$resolved" ] || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION"
-if [ "$(printf '%s\n%s\n' "$MIN_MCP_VERSION" "$resolved" | sort -V | head -n 1)" != "$MIN_MCP_VERSION" ]; then
-  die "chrome-devtools-mcp $MIN_MCP_VERSION or newer is required (it keeps new tabs in the background); MCP_VERSION=$MCP_VERSION resolves to $resolved"
-fi
+check_mcp_version
 migrate_legacy
 [ -x "$CHROME" ] || die "Chrome not found at $CHROME (set CHROME_MCP_CHROME to its binary)"
 if chrome_answers && ! port_is_ours; then

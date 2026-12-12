@@ -47,7 +47,7 @@ function session(name) {
       await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name, version: '0' } });
       p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
     },
-    async listTools() { return (await rpc('tools/list', {})).result.tools.length; },
+    async listTools() { return (await rpc('tools/list', {})).result.tools; },
     async call(tool, args = {}) {
       const m = await rpc('tools/call', { name: tool, arguments: args });
       if (m.error) throw new Error(`${name}: ${tool} failed: ${JSON.stringify(m.error)}`);
@@ -110,7 +110,7 @@ let wasRunning = true;
   const tools = await A.listTools();
   if (!wasRunning) {
     await sleep(1000);
-    check(!(await chromeUp()), `starting sessions (${tools} tools listed) does not open Chrome`);
+    check(!(await chromeUp()), `starting sessions (${tools.length} tools listed) does not open Chrome`);
   }
   // First tool calls from both sessions at once exercise the launch lock.
   const before = launches();
@@ -140,6 +140,9 @@ let wasRunning = true;
   // Calls that would bring Chrome to the front if the relay let them.
   // Upstream opens a new page in the foreground unless it keeps them all in the
   // background (--backgroundNewPages, which also stops offering `background`).
+  const newPage = tools.find(t => t.name === 'new_page');
+  check(newPage && !('background' in (newPage.inputSchema?.properties ?? {})),
+    'sessions are not offered new_page\'s `background` choice (tools/list)');
   await C.call('new_page', { url: page('fg') });
   await C.call('new_page', { url: page('iso'), isolatedContext: TAG });
   const line = (await C.call('list_pages')).split('\n').find(l => l.includes(title('A')));

@@ -24,6 +24,16 @@ backups() { grep -c 'backed up' "$WORK/last.log"; }
 
 echo "sandbox: $WORK"
 echo
+echo "--- MCP_VERSION floor"
+# No pre-release of chrome-devtools-mcp is published, so the comparison
+# install.sh uses is checked directly.
+at_least() { HOME="$WORK" bash -c '. "$1" && version_at_least "$2" "$3"' _ "$REPO_DIR/bin/common.sh" "$@"; }
+check "a pre-release of the minimum is below it (1.14.0-rc.1 < 1.14.0)" '! at_least 1.14.0-rc.1 1.14.0'
+check "...a pre-release of a later version is above it (1.14.1-beta.1 > 1.14.0)" 'at_least 1.14.1-beta.1 1.14.0'
+check "...and versions compare by number (1.14.0 >= 1.14.0, 1.9.0 < 1.14.0, 1.100.0 > 1.14.0)" \
+  'at_least 1.14.0 1.14.0 && ! at_least 1.9.0 1.14.0 && at_least 1.100.0 1.14.0'
+
+echo
 echo "--- Claude Code not installed"
 F="$WORK/f"; mkdir -p "$F" "$WORK/bin"
 for cmd in node npm jq curl lsof; do ln -s "$(command -v "$cmd")" "$WORK/bin/$cmd"; done
