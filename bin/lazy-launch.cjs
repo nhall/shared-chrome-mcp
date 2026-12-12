@@ -25,10 +25,13 @@ const ENSURE_TIMEOUT_MS = 60000;
 const stamp = () => new Date().toLocaleString('sv-SE');
 const log = msg => fs.appendFileSync(path.join(DIR, 'wrapper.log'), `${stamp()} [${process.pid}] ${msg}\n`);
 
+// --backgroundNewPages: upstream opens every new_page in the background and
+// stops offering sessions the `background` choice. Always on; install.sh
+// refuses any upstream too old to know it.
 // --no-usage-statistics: no telemetry, and no extra watchdog process per session.
 const server = spawn(
   path.join(DIR, 'node_modules/.bin/chrome-devtools-mcp'),
-  ['--browserUrl', `http://127.0.0.1:${PORT}`, '--no-usage-statistics'],
+  ['--browserUrl', `http://127.0.0.1:${PORT}`, '--backgroundNewPages', '--no-usage-statistics'],
   { stdio: ['pipe', 'pipe', 'inherit'] },
 );
 server.on('error', e => {
@@ -51,18 +54,18 @@ server.on('exit', (code, signal) => {
   setTimeout(exit, 1000);
 });
 
-// The only chrome-devtools-mcp tools the relay knows by name. Any other tool
-// (including ones a new release adds) needs an existing page and is passed
-// through unchanged. keepInBackground rewrites arguments that would bring Chrome
-// to the front and returns true if it changed any; every page stays usable in
-// the background (snapshots, screenshots, input).
+// The only chrome-devtools-mcp tools the relay knows by name, for what upstream
+// can't do itself. Any other tool (including ones a new release adds) needs an
+// existing page and is passed through unchanged. keepInBackground rewrites
+// arguments that would bring Chrome to the front and returns true if it changed
+// any; every page stays usable in the background (snapshots, screenshots, input).
 const TOOLS = {
-  // Makes its own page, in the foreground unless told otherwise.
+  // Makes its own page (upstream keeps it in the background), so the relay
+  // doesn't open a blank one first.
   new_page: {
     needsPage: false,
-    keepInBackground(args) { if (args.background === true) return false; args.background = true; return true; },
   },
-  // Can be asked to focus the page.
+  // Can be asked to focus the page; upstream has no flag to stop that.
   select_page: {
     keepInBackground(args) { if (!args.bringToFront) return false; args.bringToFront = false; return true; },
   },
