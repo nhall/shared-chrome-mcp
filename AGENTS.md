@@ -71,8 +71,9 @@ when it breaks:
 When changing the pinned `MCP_VERSION` (the default in `install.sh` and the
 versions in `docs/install.md`), follow "Changing this repo", and also:
 
-1. **Check for overlaps with the relay.** Read upstream's release notes for
-   every version since the old pin, looking for anything that now does what
+1. **Check for overlaps with the relay.** Read upstream's
+   [release notes](https://github.com/ChromeDevTools/chrome-devtools-mcp/releases)
+   for every version since the old pin, looking for anything that now does what
    the relay's tool table (`TOOLS` in `bin/lazy-launch.cjs`) or the launch
    script (`bin/ensure-chrome.sh`) does. If something does, open an issue to
    hand that job to upstream; don't fold it into the version update.
