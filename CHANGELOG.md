@@ -8,6 +8,8 @@ Each release lists the `chrome-devtools-mcp` version it was tested with.
 
 ## [Unreleased]
 
+- `install.sh` refuses `MCP_VERSION` below 1.14.0.
+
 ## [1.0.3]
 
 Tested with `chrome-devtools-mcp` 1.16.0.
