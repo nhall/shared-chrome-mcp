@@ -26,6 +26,18 @@ The focus checks need your terminal to be allowed to control System Events
 (Privacy & Security > Automation); without it they fail rather than pass
 silently.
 
+## Updating upstream
+
+To change the pinned `chrome-devtools-mcp` version, update the default
+`MCP_VERSION` in `install.sh` and the versions in [install.md](install.md),
+then run the tests above. Also check for overlaps with the relay: read
+upstream's [release notes](https://github.com/ChromeDevTools/chrome-devtools-mcp/releases)
+for every version since the old pin, looking for anything that now does what
+the relay's tool table (`TOOLS` in `bin/lazy-launch.cjs`) or the launch script
+(`bin/ensure-chrome.sh`) does. If something does, open an issue to hand that
+job to upstream; don't fold it into the version update. "Updating upstream" in
+[AGENTS.md](../AGENTS.md) has the full steps.
+
 ## Files
 
 ```
