@@ -8,6 +8,10 @@ Each release lists the `chrome-devtools-mcp` version it was tested with.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+Tested with `chrome-devtools-mcp` 1.16.0.
+
 - `install.sh` refuses `MCP_VERSION` below 1.14.0.
 - New tabs are kept in the background by `chrome-devtools-mcp` itself
   (`--backgroundNewPages`), so `new_page` no longer accepts a `background`
@@ -56,7 +60,8 @@ First release.
 - Test suite: raw MCP sessions, sandboxed install/uninstall, and real
   `claude -p` sessions.
 
-[Unreleased]: https://github.com/nhall/shared-chrome-mcp/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/nhall/shared-chrome-mcp/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nhall/shared-chrome-mcp/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/nhall/shared-chrome-mcp/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/nhall/shared-chrome-mcp/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/nhall/shared-chrome-mcp/compare/v1.0.0...v1.0.1
