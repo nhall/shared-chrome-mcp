@@ -23,17 +23,22 @@ the next browser action relaunches it, even in the middle of a session.
 
 ## Chrome stays in the background
 
-It launches with no window of its own. The relay opens every `new_page` in the
-background (even if the agent asks for the foreground) and drops `bringToFront`
-from `select_page`; snapshots, screenshots and input all work on background
-pages. If Chrome has no pages (fresh launch, or you closed all its windows), a
-blank one is opened in the background first, so tools like `navigate_page` work.
+It launches with no window of its own. Upstream keeps every `new_page` in the
+background: the relay always starts it with `--backgroundNewPages`, so sessions
+aren't offered a foreground choice (`install.sh` refuses any upstream older than
+1.14.0, which lacks the flag). Upstream has no such flag for `select_page`, so
+the relay drops `bringToFront` from it. Snapshots, screenshots and input all
+work on background pages. If Chrome has no pages (fresh launch, or you closed
+all its windows), a blank one is opened in the background first, so tools like
+`navigate_page` work.
 
 ## chrome-devtools-mcp stays in charge of the tools
 
-The relay knows only `new_page` and `select_page` by name (the `TOOLS` table in
-`bin/lazy-launch.cjs`). Every other tool, including any a new release adds, is
-passed through unchanged.
+The relay adjusts only what upstream can't do itself, and knows just two tools
+by name (the `TOOLS` table in `bin/lazy-launch.cjs`): `new_page`, which makes
+its own page, so the relay doesn't open a blank one before it, and
+`select_page`, to keep it in the background. Every other tool, including any a
+new release adds, is passed through unchanged.
 
 ## Details
 

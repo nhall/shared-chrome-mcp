@@ -8,6 +8,11 @@ Each release lists the `chrome-devtools-mcp` version it was tested with.
 
 ## [Unreleased]
 
+- `install.sh` refuses `MCP_VERSION` below 1.14.0.
+- New tabs are kept in the background by `chrome-devtools-mcp` itself
+  (`--backgroundNewPages`), so `new_page` no longer accepts a `background`
+  argument.
+
 ## [1.0.3]
 
 Tested with `chrome-devtools-mcp` 1.16.0.

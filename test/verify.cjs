@@ -47,7 +47,7 @@ function session(name) {
       await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name, version: '0' } });
       p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
     },
-    async listTools() { return (await rpc('tools/list', {})).result.tools.length; },
+    async listTools() { return (await rpc('tools/list', {})).result.tools; },
     async call(tool, args = {}) {
       const m = await rpc('tools/call', { name: tool, arguments: args });
       if (m.error) throw new Error(`${name}: ${tool} failed: ${JSON.stringify(m.error)}`);
@@ -110,12 +110,17 @@ let wasRunning = true;
   const tools = await A.listTools();
   if (!wasRunning) {
     await sleep(1000);
-    check(!(await chromeUp()), `starting sessions (${tools} tools listed) does not open Chrome`);
+    check(!(await chromeUp()), `starting sessions (${tools.length} tools listed) does not open Chrome`);
   }
   // First tool calls from both sessions at once exercise the launch lock.
   const before = launches();
   await Promise.all([A.call('new_page', { url: page('A') }), B.call('new_page', { url: page('B') })]);
-  if (!wasRunning) check(launches() - before === 1, `two sessions' first calls at once launch Chrome once (launched ${launches() - before}x)`);
+  if (!wasRunning) {
+    check(launches() - before === 1, `two sessions' first calls at once launch Chrome once (launched ${launches() - before}x)`);
+    // new_page makes its own page, so a page-less Chrome gets no blank one first.
+    const blank = (await pages()).filter(t => t.url === 'about:blank').length;
+    check(blank === 0, `...and new_page on a Chrome with no pages leaves no blank tab (found ${blank})`);
+  }
 
   check((await A.call('list_pages')).includes(title('B')), 'session A sees the tab session B opened');
   check((await B.call('list_pages')).includes(title('A')), 'session B sees the tab session A opened');
@@ -133,7 +138,12 @@ let wasRunning = true;
   await C.init();
   check((await C.call('list_pages')).includes(title('A')), 'a session that joins later sees existing tabs');
   // Calls that would bring Chrome to the front if the relay let them.
-  await C.call('new_page', { url: page('fg'), background: false });
+  // Upstream opens a new page in the foreground unless it keeps them all in the
+  // background (--backgroundNewPages, which also stops offering `background`).
+  const newPage = tools.find(t => t.name === 'new_page');
+  check(newPage && !('background' in (newPage.inputSchema?.properties ?? {})),
+    'sessions are not offered new_page\'s `background` choice (tools/list)');
+  await C.call('new_page', { url: page('fg') });
   await C.call('new_page', { url: page('iso'), isolatedContext: TAG });
   const line = (await C.call('list_pages')).split('\n').find(l => l.includes(title('A')));
   const pageId = Number((line || '').match(/^(\d+):/)?.[1]);

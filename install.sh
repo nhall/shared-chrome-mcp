@@ -21,6 +21,8 @@
 set -euo pipefail
 
 MCP_VERSION="${MCP_VERSION:-1.16.0}"
+# The oldest upstream with --backgroundNewPages (keeps new tabs in the background).
+MIN_MCP_VERSION=1.14.0
 DENY_RULE="mcp__plugin_chrome-devtools-mcp_chrome-devtools"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$REPO_DIR/bin/common.sh"
@@ -82,6 +84,22 @@ write_config() {
     if [ -n "${!var:-}" ]; then echo "$var=${!var}" >> "$tmp"; fi
   done
   mv "$tmp" "$CONFIG"
+}
+
+# Stop unless MCP_VERSION means MIN_MCP_VERSION or newer. It may be any npm spec
+# (latest, a range), so ask the registry which versions match and take the
+# newest, as npm install does. Run before anything is touched, so a refused
+# install leaves the existing one as it was.
+check_mcp_version() {
+  local matching_versions v resolved=""
+  matching_versions="$(npm view "chrome-devtools-mcp@$MCP_VERSION" version --json 2>/dev/null)" \
+    || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION (or the npm registry is unreachable)"
+  for v in $(jq -r 'if type == "array" then .[] else . end' <<<"$matching_versions"); do
+    if [ -z "$resolved" ] || version_at_least "$v" "$resolved"; then resolved="$v"; fi
+  done
+  [ -n "$resolved" ] || die "no chrome-devtools-mcp version matches MCP_VERSION=$MCP_VERSION"
+  version_at_least "$resolved" "$MIN_MCP_VERSION" \
+    || die "chrome-devtools-mcp $MIN_MCP_VERSION or newer is required (it keeps new tabs in the background); MCP_VERSION=$MCP_VERSION resolves to $resolved"
 }
 
 # Bring an install from before 1.0.0 (in ~/.claude/chrome-mcp) to INSTALL_DIR:
@@ -180,6 +198,7 @@ for cmd in node npm jq curl lsof; do
   command -v "$cmd" >/dev/null || die "'$cmd' is required but not on PATH"
 done
 [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || die "Node 22 or newer is required (found $(node --version))"
+check_mcp_version
 migrate_legacy
 [ -x "$CHROME" ] || die "Chrome not found at $CHROME (set CHROME_MCP_CHROME to its binary)"
 if chrome_answers && ! port_is_ours; then

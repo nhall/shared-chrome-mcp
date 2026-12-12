@@ -52,7 +52,12 @@ override, delete its line.
 | `CHROME_MCP_PORT` | `9333` |
 | `CHROME_MCP_PROFILE` | `~/.cache/chrome-mcp-shared/profile` |
 | `CHROME_MCP_CHROME` | `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` |
-| `MCP_VERSION` (install only) | `1.16.0` |
+| `MCP_VERSION` (install only; 1.14.0 or newer) | `1.16.0` |
+
+`MCP_VERSION` takes any npm spec (`1.16.0`, `latest`, `^1.15.0`). Before
+changing anything, install asks the npm registry which version it means and
+stops if that is below 1.14.0, the first with `--backgroundNewPages`; the
+existing install is left as it was.
 
 ## Upgrading chrome-devtools-mcp
 
@@ -60,6 +65,8 @@ override, delete its line.
 [release](https://github.com/ChromeDevTools/chrome-devtools-mcp/releases):
 `MCP_VERSION=x.y.z ./install.sh`, then `./test/all.sh`. The version each
 release of this wrapper was tested with is in [CHANGELOG.md](../CHANGELOG.md).
+To change the pinned version in this repo, see "Updating upstream" in
+[AGENTS.md](../AGENTS.md#updating-upstream).
 
 ## Manual install (no script)
 
