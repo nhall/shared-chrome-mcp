@@ -183,7 +183,14 @@ uninstall() {
     # Chrome takes a moment to exit. Wait (up to 10s), so "quit" is true when
     # it's printed and a reinstall straight after doesn't race the old Chrome.
     for _ in $(seq 1 40); do [ -n "$(shared_chrome_pids)" ] || break; sleep 0.25; done
-    if [ -n "$(shared_chrome_pids)" ]; then
+    # Its helpers (renderers) can keep running for many seconds after the main
+    # process is gone, so end those left behind and wait for them too (up to 5s).
+    pids="$(shared_profile_pids)"
+    if [ -z "$(shared_chrome_pids)" ] && [ -n "$pids" ]; then
+      kill $pids 2>/dev/null || true
+      for _ in $(seq 1 20); do [ -n "$(shared_profile_pids)" ] || break; sleep 0.25; done
+    fi
+    if [ -n "$(shared_profile_pids)" ]; then
       warn "the shared Chrome is still shutting down; quit it if it doesn't close"
     else
       say "quit the shared Chrome"
