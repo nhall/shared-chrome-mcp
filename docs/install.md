@@ -92,7 +92,9 @@ Restores the config as it was before the first install: removes the MCP server
 (putting back an equivalent of any `chrome-devtools` server it replaced; key
 order in `~/.claude.json` may differ), removes the deny rule (unless it was
 there before), and removes a `permissions` block or `settings.json` that install
-created. It then quits the shared Chrome and deletes
+created. It then quits the shared Chrome: it waits up to 10 seconds for Chrome
+to exit, then ends any of its helper processes left behind, so none of the
+processes using the shared profile remain. Then it deletes
 `~/.local/share/shared-chrome-mcp/`. Remove the server from any other client you
 added it to yourself.
 

@@ -37,8 +37,16 @@ launch_count() { local n; n="$(grep -c "$LAUNCH_MARK" "$INSTALL_DIR/wrapper.log"
 # Something answers DevTools requests on the port.
 chrome_answers() { curl -s -m 1 "http://127.0.0.1:$PORT/json/version" >/dev/null; }
 
-# True if PID is the shared Chrome's main process: exactly our profile (not a
-# path that merely starts with it), and not one of Chrome's helper processes.
+# True if PID uses exactly our profile (not a path that merely starts with it):
+# the shared Chrome's main process or one of its helpers.
+uses_shared_profile() {
+  local cmd
+  cmd="$(ps -o command= -p "$1" 2>/dev/null)" || return 1
+  [[ " $cmd " == *" --user-data-dir=$PROFILE "* ]]
+}
+
+# True if PID is the shared Chrome's main process: our profile, and not one of
+# Chrome's helper processes.
 is_shared_chrome() {
   local cmd
   cmd="$(ps -o command= -p "$1" 2>/dev/null)" || return 1
@@ -50,6 +58,16 @@ shared_chrome_pids() {
   local pid
   for pid in $(pgrep -f -- "--user-data-dir=$PROFILE"); do
     is_shared_chrome "$pid" && echo "$pid"
+  done
+  return 0
+}
+
+# PIDs of every process of the shared Chrome, helpers included. Its renderers
+# can outlive the main process by many seconds.
+shared_profile_pids() {
+  local pid
+  for pid in $(pgrep -f -- "--user-data-dir=$PROFILE"); do
+    uses_shared_profile "$pid" && echo "$pid"
   done
   return 0
 }

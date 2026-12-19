@@ -115,7 +115,19 @@ check "the earlier server is restored" '[ "$(server "$A")" = "$PRIOR" ]'
 check "settings restored exactly" 'diff <(jq -S . "$WORK/a-settings.orig") <(jq -S . "$A/real/settings.json") >/dev/null'
 check "settings.json is still a symlink, mode 0640" '[ -L "$A/.claude/settings.json" ] && [ "$(/usr/bin/stat -f %Lp "$A/real/settings.json")" = 640 ]'
 check "other ~/.claude.json keys kept" '[ "$(jq .numStartups "$A/.claude.json")" = 3 ]'
-check "the override Chrome was quit" '! pgrep -f -- "--user-data-dir=$A/profile" >/dev/null'
+# Lists what still uses a profile, one line per process: pid, kind (Chrome's
+# --type=, or "main"), and ps state and age. Taken once, so a failure shows
+# what it saw.
+still_running() {
+  local pid kind
+  pgrep -fl -- "--user-data-dir=$1" | awk '{
+    kind = "main"; for (i = 2; i <= NF; i++) if ($i ~ /^--type=/) kind = substr($i, 8)
+    print $1, kind }' | while read -r pid kind; do
+    echo "      still running: pid $pid ($kind, $(ps -o stat=,etime= -p "$pid" 2>/dev/null | xargs || echo gone))"
+  done
+}
+check "the override Chrome was quit (helpers included)" \
+  'left="$(still_running "$A/profile")"; [ -z "$left" ] || { echo "$left"; grep -E "quit the shared Chrome|still shutting down" "$WORK/last.log" | sed "s/^/      uninstall said: /"; false; }'
 check "install folder removed, profile kept" '[ ! -e "$A/.local/share/shared-chrome-mcp" ] && [ -d "$A/profile" ]'
 
 echo
