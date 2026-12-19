@@ -52,9 +52,9 @@ override, delete its line.
 | `CHROME_MCP_PORT` | `9333` |
 | `CHROME_MCP_PROFILE` | `~/.cache/chrome-mcp-shared/profile` |
 | `CHROME_MCP_CHROME` | `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` |
-| `MCP_VERSION` (install only; 1.14.0 or newer) | `1.16.0` |
+| `MCP_VERSION` (install only; 1.14.0 or newer) | `1.17.0` |
 
-`MCP_VERSION` takes any npm spec (`1.16.0`, `latest`, `^1.15.0`). Before
+`MCP_VERSION` takes any npm spec (`1.17.0`, `latest`, `^1.15.0`). Before
 changing anything, install asks the npm registry which version it means and
 stops if that is below 1.14.0, the first with `--backgroundNewPages`; the
 existing install is left as it was.
@@ -74,7 +74,7 @@ To change the pinned version in this repo, see "Updating upstream" in
 mkdir -p ~/.local/share/shared-chrome-mcp
 install -m 0755 bin/chrome-mcp-shared.sh bin/ensure-chrome.sh ~/.local/share/shared-chrome-mcp/
 install -m 0644 bin/lazy-launch.cjs bin/common.sh ~/.local/share/shared-chrome-mcp/
-npm install --prefix ~/.local/share/shared-chrome-mcp chrome-devtools-mcp@1.16.0
+npm install --prefix ~/.local/share/shared-chrome-mcp chrome-devtools-mcp@1.17.0
 claude mcp add --scope user chrome-devtools -- ~/.local/share/shared-chrome-mcp/chrome-mcp-shared.sh
 ```
 

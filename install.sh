@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-MCP_VERSION="${MCP_VERSION:-1.16.0}"
+MCP_VERSION="${MCP_VERSION:-1.17.0}"
 # The oldest upstream with --backgroundNewPages (keeps new tabs in the background).
 MIN_MCP_VERSION=1.14.0
 DENY_RULE="mcp__plugin_chrome-devtools-mcp_chrome-devtools"
